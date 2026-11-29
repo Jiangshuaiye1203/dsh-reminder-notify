@@ -318,3 +318,6 @@ CI 在 `.github/workflows/ci.yml`：Ubuntu 与 Windows 各跑 node 20/22，做�
 - 原生通知没有卡片按钮、回话框、稍后提醒与排队合并（这些是卡片宿主的能力）；`hostMode: "native"` 可显式指定，非 Windows 平台会自动走它。
 - 自检（`/dsh-reminder-notify/doctor`）新增 `native-notifier` 一项，检查 `osascript` / `notify-send` 是否在 PATH 上。
 
+## 0.38.1 起：下载量说明里带上噪声口径
+
+面板「本插件下载量」的说明写清了两件事：安装/升级都计一次（不是人数），以及镜像站每周把每个版本各抓一遍带来的「每版本约 190 次」固定噪声 —— 看「昨天」那一格更接近真实新增。

@@ -6,3 +6,4 @@ Adds a `notify_user` tool to DeepSeek Harness: a "done" card when a task finishe
 - 0.36: custom rules (JSON, validated before saving) and response-speed stats (avg / median / ignored share, split by kind).
 - 0.37: cards can carry time buttons (`pickTimes`) — one tap re-fires the same card at that time.
 - 0.38: short delays (1 min / 10 min) no longer take their own button — they fold into Snooze (threshold `pickShortMinutes`, default 60 min); later times such as Today 23:00 or Tomorrow 09:00 keep their own button.
+- 0.38.1: the download stats note now spells out the flat ~190-per-version noise (mirrors re-fetch every version weekly).
