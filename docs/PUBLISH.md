@@ -1,5 +1,7 @@
 # 上架 / 分享：索引与自动发布
 
+> **当前状态（2026-12-18）：** npm 账号级 2FA 尚未启用，Trusted Publisher 尚未在 npm 侧绑定；`publish.yml` 目前无法完成自动发布。绑定前请继续用本机 granular token 应急发布，不要推送 `v*` tag；等账号完成安全密钥/通行密钥 2FA 后再绑定。
+
 DSH 的「插件市场 → 发现」页读的是**索引 URL**：一份 JSON（市场索引格式 1），
 只给出版本从哪儿装（npm 包名，或 git 仓库 + 固定提交），不托管代码。
 本仓库的 `publish/index.json` 由 `scripts/build-index.mjs` 生成，**不要手改**。
@@ -14,9 +16,9 @@ DSH 的「插件市场 → 发现」页读的是**索引 URL**：一份 JSON（�
 | npm 包 | https://www.npmjs.com/package/dsh-reminder-notify |
 | 当前版本 | **0.38.1**，装源为 **npm**（`dsh-reminder-notify@0.38.1`） |
 | Pages | Deploy from a branch，`main` / `(root)` |
-| 自动发布 | `.github/workflows/publish.yml`；npm 侧 Trusted Publisher 绑定见下文 |
+| 自动发布 | `.github/workflows/publish.yml`（待 npm 侧 Trusted Publisher 绑定后启用；当前用本机 token 应急发布，见下文） |
 
-发版只推 tag，不在本机执行 `npm publish`：
+Trusted Publishing 绑定后，发版只推 tag，不在本机执行 `npm publish`：
 升 `package.json` 版本 → 提交并推送 `main` → 推送 `vX.Y.Z` tag → GitHub Actions 发布并更新索引。
 
 ## 0. 结构
