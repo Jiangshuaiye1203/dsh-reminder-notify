@@ -1,0 +1,121 @@
+name: Publish
+
+on:
+  push:
+    tags:
+      - 'v*'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# 发布与索引更新必须串行：npm 版本一旦存在就不能覆盖，索引也不能抢在发布前指向新版本。
+concurrency:
+  group: publish-npm
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    name: Publish to npm (Trusted Publishing)
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          registry-url: 'https://registry.npmjs.org/'
+
+      - name: Verify tag matches package.json version
+        if: github.ref_type == 'tag'
+        run: |
+          set -euo pipefail
+          tag_version="${GITHUB_REF_NAME#v}"
+          pkg_version="$(node -p "require('./package.json').version")"
+          if [ "$tag_version" != "$pkg_version" ]; then
+            echo "Tag ${GITHUB_REF_NAME} does not match package.json version ${pkg_version}" >&2
+            exit 1
+          fi
+
+      - name: Syntax check
+        run: |
+          node --check index.js
+          node --check client.js
+          node --check selftest.mjs
+
+      - name: Logic tests
+        run: node tests/selftest-logic.mjs
+
+      - name: Settings panel tests
+        run: node tests/selftest-client.mjs
+
+      - name: Check whether this version is already on npm
+        id: npm-version
+        run: |
+          set -euo pipefail
+          version="$(node -p "require('./package.json').version")"
+          if npm view "dsh-reminder-notify@${version}" version >/dev/null 2>&1; then
+            echo "published=true" >> "$GITHUB_OUTPUT"
+            echo "dsh-reminder-notify@${version} is already published; skipping npm publish."
+          else
+            echo "published=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Publish package
+        if: steps.npm-version.outputs.published == 'false'
+        run: npm publish --access public --ignore-scripts
+
+  update-index:
+    name: Update plugin index
+    needs: publish
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - name: Checkout default branch
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.repository.default_branch }}
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+
+      - name: Verify default branch has the released version
+        run: |
+          set -euo pipefail
+          pkg_version="$(node -p "require('./package.json').version")"
+          if [ "${GITHUB_REF_TYPE}" = "tag" ]; then
+            tag_version="${GITHUB_REF_NAME#v}"
+            if [ "$pkg_version" != "$tag_version" ]; then
+              echo "Tag ${GITHUB_REF_NAME} does not match main's package.json ${pkg_version}; refusing to update the index." >&2
+              exit 1
+            fi
+          fi
+          echo "Released version: ${pkg_version}"
+
+      - name: Rebuild plugin index
+        env:
+          REPO_URL: ${{ github.server_url }}/${{ github.repository }}
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          node scripts/build-index.mjs \
+            --npm \
+            --repo "$REPO_URL" \
+            --time "$(date +%s)" \
+            --publish
+
+      - name: Push index update
+        env:
+          DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
+        run: |
+          set -euo pipefail
+          git push origin "HEAD:${DEFAULT_BRANCH}"
